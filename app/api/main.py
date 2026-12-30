@@ -10,7 +10,6 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.api.models import Answer, LibraryInfo, Question, SyncResult
 from app.config import Settings
 from app.connectors.drive import GoogleDrive
-from app.connectors.oauth import OAuthDrive
 from app.connectors.sample import SampleLibrary
 from app.embedding.ollama import Ollama
 from app.search.store import Store
@@ -30,16 +29,13 @@ def create_app(config: Settings | None = None, library: Library | None = None) -
                 max_bytes = settings.max_file_mb * 1024**2
                 if settings.mode == "sample":
                     connector = SampleLibrary()
-                elif settings.drive_rclone_config:
-                    connector = OAuthDrive(
-                        settings.drive_folder_id, settings.drive_rclone_config, max_bytes
-                    )
                 else:
                     connector = GoogleDrive(
                         client,
                         settings.drive_folder_id,
                         settings.google_application_credentials,
                         max_bytes,
+                        user_token=settings.drive_oauth_token,
                     )
                 app.state.library = Library(
                     settings, connector, Ollama(client, settings), Store(settings.database)

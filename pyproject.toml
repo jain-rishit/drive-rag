@@ -12,6 +12,7 @@ dependencies = [
   "pypdf>=5.2,<8",
   "numpy>=1.26,<3",
   "faiss-cpu>=1.9,<2",
+  "google-auth-oauthlib>=1.2,<2",
 ]
 
 [dependency-groups]

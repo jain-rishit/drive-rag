@@ -33,7 +33,7 @@ async def evaluate(folder: Path):
         data_dir=folder,
         drive_folder_id="",
         google_application_credentials="",
-        drive_rclone_config="",
+        drive_oauth_token="",
     )
     app = create_app(config)
     passed = 0

@@ -11,19 +11,31 @@ from google.auth.exceptions import GoogleAuthError
 from google.auth.transport.requests import Request
 from google.oauth2.service_account import Credentials
 
+from app.connectors.oauth import SCOPE, load_user
 from app.types import DOC, FOLDER, PDF, TEXT, Document, DocumentError, ServiceError
 
 BASE = "https://www.googleapis.com/drive/v3/files"
-SCOPE = "https://www.googleapis.com/auth/drive.readonly"
 SUPPORTED = {DOC, PDF, TEXT}
 
 
 class GoogleDrive:
-    def __init__(self, client: httpx.AsyncClient, folder: str, key_path: str, max_bytes: int):
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        folder: str,
+        key_path: str,
+        max_bytes: int,
+        *,
+        user_token: str = "",
+    ):
         self.client = client
         self.folder = folder
         self.max_bytes = max_bytes
         self._auth_lock = asyncio.Lock()
+        self.user_auth = bool(user_token)
+        if self.user_auth:
+            self.credentials = load_user(Path(user_token).expanduser())
+            return
         try:
             self.credentials = Credentials.from_service_account_file(
                 str(Path(key_path).expanduser()), scopes=[SCOPE]
@@ -37,6 +49,10 @@ class GoogleDrive:
                 try:
                     await asyncio.to_thread(self.credentials.refresh, Request())
                 except GoogleAuthError as exc:
+                    if self.user_auth:
+                        raise ServiceError(
+                            "Google authorization expired. Run the Drive setup with --reconnect."
+                        ) from exc
                     raise ServiceError(
                         "Google authentication failed. Check the service account."
                     ) from exc

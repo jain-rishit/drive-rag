@@ -25,24 +25,27 @@ Choose either personal OAuth or a service account. Both connectors index the sel
 
 ### Personal Google account
 
-Install [rclone](https://rclone.org/install/) on the machine running Folio. On macOS, use `brew install rclone`. Copy the link to a Drive folder, then run this command from the repository root.
+Use a Google **Desktop app** OAuth client for this installation. Folio sends requests directly to Google Drive. The sign-in quota belongs to your own Google Cloud project. Follow [Google's Python quickstart](https://developers.google.com/workspace/drive/api/quickstart/python) or use the steps below.
+
+1. [Select or create a Google Cloud project](https://console.cloud.google.com/projectcreate) and [enable the Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).
+2. Set up the [Google Auth Platform](https://console.cloud.google.com/auth/branding). For a personal account, choose **External**, keep the app in **Testing**, and add the Google account you will use under [Audience → Test users](https://console.cloud.google.com/auth/audience).
+3. In [Clients](https://console.cloud.google.com/auth/clients), create a **Desktop app** client. Download its JSON locally. Keep it private and never paste its contents into chat or source control.
+4. Run the command below with the downloaded JSON path, or place the JSON at `secrets/desktop-client.json` and omit `--client`.
 
 ```sh
-uv run python -m scripts.connect_drive
+uv run python -m scripts.connect_drive --client /path/to/downloaded-client.json
 ```
 
-Paste the folder link at the prompt and approve the [read-only Drive permission](https://rclone.org/drive/#drive-readonly) in your browser. The Google grant covers Drive. The connector limits its requests to the ID supplied through `--drive-root-folder-id`. Folder links need no change to sharing permissions. The helper configures the `folio` remote in `secrets/rclone.conf` and sets `DRIVE_FOLDER_ID` and `DRIVE_RCLONE_CONFIG` in `.env`. These private files are ignored by Git and excluded from the Docker image.
+Complete the Google sign-in, then paste a folder URL or ID in the terminal. Google grants read-only permission across Drive. Folio restricts indexing to the selected folder tree. The setup saves your authorization under `secrets/drive-token.json` and writes only the folder ID and local configuration paths to `.env`. Both locations are excluded from Git and Docker builds.
 
-Restart Folio, click **Sync**, then check the library. Rerun the helper to switch folders. Use `--reconnect` to renew an expired authorization. To disconnect, revoke rclone access in your [Google Account](https://myaccount.google.com/connections), clear the Drive entries in `.env`, remove the local OAuth file and restart the server. The local SQLite index persists until you remove it. Revoking rclone can also affect other uses of that Google connection.
-
-The OAuth connector requires the rclone binary on the host. Use the service account method below for the supplied Docker image. Files with identical paths in one Drive folder can be ambiguous to rclone. Give them distinct names or use a service account to fetch by ID.
+Restart Folio, click **Sync**, and check the library. Run the command without arguments to change folders. Testing authorizations may expire. Use `--reconnect` with the saved desktop client or provide `--client` again to renew. To disconnect, revoke the app in your [Google Account](https://myaccount.google.com/connections), clear the Drive entries in `.env`, remove the local token file and restart Folio. Remove any private indexes separately.
 
 ### Service account
 
 1. [Enable the Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) in a Google Cloud project.
 2. [Create a service account](https://cloud.google.com/iam/docs/service-accounts-create) for this application. It does not need a project-wide role to read a folder shared with it. If your organization allows service account keys, [create a JSON key](https://cloud.google.com/iam/docs/keys-create-delete) and store it outside the repository. Keep the file private.
 3. In Google Drive, share the desired folder with the service account's `client_email` as a **Viewer**. Copy the ID after `/folders/` in the folder URL. Exclude query parameters.
-4. Copy `.env.example` to `.env` and set the two values below. Leave `DRIVE_RCLONE_CONFIG` empty. Use an absolute key path.
+4. Copy `.env.example` to `.env` and set the two values below. Leave `DRIVE_OAUTH_TOKEN` empty. Use an absolute key path.
 
 ```dotenv
 DRIVE_FOLDER_ID=your_folder_id
@@ -154,7 +157,7 @@ uv run ruff format --check app tests scripts
 uv run python -m scripts.evaluate
 ```
 
-The offline tests use temporary databases, real PDFs and FAISS, with simulated Drive, OAuth subprocess and model responses. They cover pagination, exports, access errors, filtering, updates, deletions, concurrency, cache invalidation and rollback. The evaluation script uses Ollama and a fresh sample database to check nine questions, including a two-source answer and two unsupported requests. It does not access Drive. Results can change with model versions.
+The offline tests use temporary databases, real PDFs and FAISS, with simulated Google Drive, OAuth and model responses. They cover pagination, exports, access errors, filtering, updates, deletions, concurrency, cache invalidation and rollback. The evaluation script uses Ollama and a fresh sample database to check nine questions, including a two-source answer and two unsupported requests. It does not access Drive. Results can change with model versions.
 
 To check a live Drive connection, place a text file, a Google Doc and a PDF containing distinct facts in the shared folder. Sync, ask for each fact and check the citations. Edit one file and move another out of the folder. The next sync should report one indexed and one deleted file and return only the updated facts.
 

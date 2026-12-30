@@ -1,14 +1,17 @@
-"""Set up a private, read-only rclone remote and select a Drive folder for Folio."""
+"""Connect a private Drive folder using a dedicated read-only Google OAuth client."""
 
 import argparse
-import os
+import asyncio
 import re
-import shutil
-import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 
+import httpx
+
 from app.config import ROOT
+from app.connectors.drive import GoogleDrive
+from app.connectors.oauth import authorize, load_user, private_write
+from app.types import FOLDER, ServiceError
 
 
 def folder_id(value: str) -> str:
@@ -24,10 +27,10 @@ def folder_id(value: str) -> str:
 
 
 def select_folder(path: Path, folder: str):
-    """Preserve unrelated values and never open the OAuth config in Python."""
+    """Preserve unrelated settings. Only store a local token file path here."""
     settings = {
         "DRIVE_FOLDER_ID": folder_id(folder),
-        "DRIVE_RCLONE_CONFIG": "./secrets/rclone.conf",
+        "DRIVE_OAUTH_TOKEN": "./secrets/drive-token.json",
         "GOOGLE_APPLICATION_CREDENTIALS": "",
     }
     lines = path.read_text().splitlines() if path.exists() else []
@@ -37,65 +40,39 @@ def select_folder(path: Path, folder: str):
         if line.partition("=")[0].strip().removeprefix("export ") not in settings
     ]
     output.extend(f"{key}={value}" for key, value in settings.items())
-    with path.open("w") as f:
-        os.chmod(path, 0o600)
-        f.write("\n".join(output) + "\n")
+    private_write(path, "\n".join(output) + "\n")
+
+
+async def check_folder(folder: str, token: Path):
+    async with httpx.AsyncClient(timeout=30) as client:
+        drive = GoogleDrive(client, folder, "", 0, user_token=str(token))
+        meta = await drive._metadata(
+            f"/{folder}", {"fields": "mimeType,trashed", "supportsAllDrives": True}
+        )
+        if meta.get("mimeType") != FOLDER or meta.get("trashed"):
+            raise ServiceError("Choose an accessible, active Drive folder.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--reconnect", action="store_true", help="Renew authorization in the browser"
-    )
+    parser.add_argument("--client", type=Path, help="Path to Google Desktop app client JSON")
+    parser.add_argument("--reconnect", action="store_true", help="Renew browser authorization")
     args = parser.parse_args()
-    if not shutil.which("rclone"):
-        raise SystemExit("Install rclone first. On macOS run brew install rclone.")
+    token = ROOT / "secrets/drive-token.json"
+    client = args.client or ROOT / "secrets/desktop-client.json"
     try:
+        if args.client or args.reconnect or not token.exists():
+            print("Complete the read-only Google Drive sign-in in your browser.")
+            credentials = authorize(client.expanduser())
+            private_write(token, credentials.to_json())
+        else:
+            load_user(token)
         folder = folder_id(input("Private Drive folder link or ID: "))
-    except ValueError as exc:
-        raise SystemExit(str(exc)) from exc
-    secrets = ROOT / "secrets"
-    secrets.mkdir(mode=0o700, exist_ok=True)
-    config = secrets / "rclone.conf"
-    base = ["rclone", "--config", str(config)]
-    if not config.exists() or args.reconnect:
-        print("Complete the read-only Google Drive sign-in in your browser.")
-        action = "update" if config.exists() else "create"
-        provider = [] if action == "update" else ["drive"]
-        subprocess.run(
-            [
-                *base,
-                "config",
-                action,
-                "folio",
-                *provider,
-                "scope",
-                "drive.readonly",
-                "config_is_local",
-                "true",
-                "config_team_drive",
-                "false",
-                "--no-output",
-            ],
-            check=True,
-        )
-    check = subprocess.run(
-        [
-            *base,
-            "lsjson",
-            "folio:",
-            "--drive-root-folder-id",
-            folder,
-            "--drive-skip-shortcuts",
-            "--max-depth",
-            "1",
-        ],
-        stdout=subprocess.DEVNULL,
-    )
-    if check.returncode:
-        raise SystemExit("Could not list this folder. Check its ID or retry with --reconnect.")
-    select_folder(ROOT / ".env", folder)
-    print("Folder configured. Restart Folio and click Sync.")
+        asyncio.run(check_folder(folder, token))
+        select_folder(ROOT / ".env", folder)
+    except (ValueError, ServiceError) as exc:
+        raise SystemExit(str(exc)) from None
+    print("Folder verified. Restart Folio and click Sync.")
 
 
 if __name__ == "__main__":

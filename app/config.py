@@ -12,7 +12,7 @@ class Settings(BaseSettings):
 
     drive_folder_id: str = Field("", pattern=r"^[A-Za-z0-9_-]*$")
     google_application_credentials: str = ""
-    drive_rclone_config: str = ""
+    drive_oauth_token: str = ""
     data_dir: Path = ROOT / "data"
     ollama_url: str = "http://127.0.0.1:11434"
     embed_model: str = "nomic-embed-text"
@@ -24,10 +24,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def check_drive(self):
-        auth_count = bool(self.google_application_credentials) + bool(self.drive_rclone_config)
+        auth_count = bool(self.google_application_credentials) + bool(self.drive_oauth_token)
         if auth_count != int(bool(self.drive_folder_id)):
             raise ValueError(
-                "For Drive, set DRIVE_FOLDER_ID with exactly one of DRIVE_RCLONE_CONFIG or GOOGLE_APPLICATION_CREDENTIALS."
+                "For Drive, set DRIVE_FOLDER_ID with exactly one of DRIVE_OAUTH_TOKEN or GOOGLE_APPLICATION_CREDENTIALS."
             )
         return self
 
@@ -41,7 +41,7 @@ class Settings(BaseSettings):
         identity = (
             self.mode,
             self.drive_folder_id,
-            self.google_application_credentials or self.drive_rclone_config,
+            self.google_application_credentials or self.drive_oauth_token,
             self.embed_model,
             "chunk-v1",
         )

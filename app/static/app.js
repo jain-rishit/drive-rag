@@ -287,9 +287,9 @@ function reset(clear, focus = true, force = false) {
 function driveSetup() {
   const steps = element("ol");
   for (const text of [
-    "Install rclone and copy the link to a folder in Google Drive.",
-    "From the project folder, run the command below and paste your folder link when prompted.",
-    "Approve read-only Google Drive access in your browser, restart Folio, then click Sync."
+    "Enable Google Drive API in Google Cloud and create a Desktop OAuth client. See the README for the setup links.",
+    "Save its JSON as secrets/desktop-client.json in the project directory and run the command below.",
+    "Approve read-only Drive access in the browser. Paste the folder link in your terminal, restart Folio and click Sync."
   ]) steps.append(element("li", text));
   showDialog("Connect Google Drive", steps,
     element("pre", "uv run python -m scripts.connect_drive"),
