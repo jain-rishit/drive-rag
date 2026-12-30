@@ -57,6 +57,7 @@ def row(key, path, mime=TEXT, size=12):
 async def test_oauth_listing_and_export(drive, monkeypatch):
     native = row("a", "Private/Plan.txt", "text/plain; charset=utf-8", -1)
     pdf = row("b", "Info.pdf", PDF)
+    pdf["Hashes"] = {"md5": "content-version"}
     txt = row("c", "Notes.txt")
     image = row("d", "image.png", "image/png")
     mock = AsyncMock(
@@ -65,6 +66,7 @@ async def test_oauth_listing_and_export(drive, monkeypatch):
     monkeypatch.setattr(drive, "_run", mock)
     docs = await drive.list_files()
     assert [d.mime_type for d in docs] == [DOC, PDF, TEXT]
+    assert docs[1].version == "content-version"
     assert docs[0].source == "gdrive" and docs[0].file_name == "Plan"
     assert await drive.download(docs[0]) == b"Plan text"
     mock.assert_awaited_with("cat", "folio:Private/Plan.txt", limit=100000)

@@ -60,7 +60,7 @@ class OAuthDrive:
         finally:
             if proc.returncode is None:
                 proc.kill()
-                await proc.wait()
+                await proc.communicate()
 
     async def _metadata(self, *args: str):
         try:
@@ -81,7 +81,8 @@ class OAuthDrive:
             if mime not in {TEXT, PDF, DOC}:
                 continue
             path, doc_id = item.get("Path", ""), item.get("ID", "")
-            version = (item.get("Hashes") or {}).get("MD5") or item.get("ModTime")
+            hashes = item.get("Hashes") or {}
+            version = hashes.get("md5") or hashes.get("MD5") or item.get("ModTime")
             if (
                 not re.fullmatch(r"[A-Za-z0-9_-]+", doc_id)
                 or not version
