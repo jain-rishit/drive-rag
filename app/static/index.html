@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfbf9">
+  <title>Folio · Ask your library</title>
+  <link rel="icon" href="/static/folio.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-14-3L4 9m0-5v5h5M4 14a8 8 0 0 0 14 3l2-2m0 5v-5h-5"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4 4v16m4-16v16m4-15v15m4-15 5 14"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2.5 6q0-2 2-2H10l2 3h7.5q2 0 2 2v9q0 2-2 2h-15q-2 0-2-2Z"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 16a3 3 0 0 1-3 3H9l-6 3V7a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3Z"/></symbol>
+    <symbol id="i-refund" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 5v5h5m4-2v1m0 6v1m2-7h-3a1.5 1.5 0 0 0 0 3h1.5a1.5 1.5 0 0 1 0 3H11"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9q0 2-2 2h-5v-7h-4v7H5q-2 0-2-2Z"/></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V5q0-2 2-2h4q2 0 2 2v2M2 12q10 4 20 0M12 13v3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5q0-2-2-2H5q-2 0-2 2v9q0 2 2 2"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5m0 3v.1"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 6-8 11-8-5-8-11V5Z"/><path d="m8.5 11.5 2.5 2.5 5-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  </svg>
+  <button id="shade" aria-label="Close sidebar" tabindex="-1"></button>
+  <aside id="sidebar">
+    <div class="brand"><img src="/static/folio.svg" alt="">Folio
+      <button class="plain icon" id="close-sidebar" aria-label="Close sidebar"><svg><use href="#i-panel"/></svg></button>
+    </div>
+    <button id="new"><svg><use href="#i-plus"/></svg>New question<kbd>⌘ K</kbd></button>
+    <div class="scroll">
+      <section>
+        <div class="caption">Documents <span id="count"></span><button class="plain icon" id="find" aria-label="Find a document"><svg><use href="#i-search"/></svg></button></div>
+        <input id="search" hidden type="search" placeholder="Find a document" aria-label="Filter document list">
+        <div id="files"></div>
+      </section>
+      <section id="recents" hidden>
+        <div class="caption">Recent questions</div>
+        <div id="history"></div>
+      </section>
+    </div>
+    <footer>
+      <button class="plain" id="connect"><img src="/static/drive.svg" alt=""><span>Connect Google Drive</span><svg><use href="#i-open"/></svg></button>
+      <button class="plain" id="help"><svg><use href="#i-help"/></svg>Help &amp; settings</button>
+    </footer>
+  </aside>
+  <main>
+    <header>
+      <button id="open-sidebar" class="plain icon" aria-label="Open sidebar"><svg><use href="#i-panel"/></svg></button>
+      <svg class="books"><use href="#i-library"/></svg><span id="library">Library</span>
+      <span id="last-sync"></span>
+      <button id="sync"><svg><use href="#i-sync"/></svg><span>Sync</span></button>
+    </header>
+    <div id="notice" role="status" hidden></div>
+    <div id="workspace">
+      <div id="content">
+        <div id="hero">
+          <img src="/static/library.svg" alt="">
+          <h1>Ask your library</h1>
+          <p id="description">Get answers with sources from your documents.</p>
+        </div>
+        <section id="answer" hidden aria-live="polite"></section>
+        <form id="composer">
+          <textarea aria-label="Question" rows="2" maxlength="1000" placeholder="Ask a question about your documents…" id="query" required></textarea>
+          <div class="actions">
+            <label class="scope">
+              <svg><use href="#i-folder"/></svg><span id="selection">All documents</span><svg><use href="#i-down"/></svg>
+              <select id="filter" aria-label="Choose documents"></select>
+            </label>
+            <button type="submit" aria-label="Ask question" title="Ask question (Enter)" id="send" disabled><svg><use href="#i-arrow"/></svg></button>
+          </div>
+        </form>
+        <section id="examples" hidden><h2>Suggested questions</h2><div id="prompts"></div></section>
+      </div>
+    </div>
+    <div class="privacy"><svg><use href="#i-shield"/></svg><span id="privacy">Answers generated locally</span></div>
+  </main>
+  <dialog aria-labelledby="dialog-title">
+    <div class="dialog-head"><h2 id="dialog-title"></h2><button class="plain icon" id="dismiss" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+    <div id="details"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
